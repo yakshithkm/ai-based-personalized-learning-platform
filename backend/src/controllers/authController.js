@@ -4,6 +4,7 @@ const generateToken = require('../utils/generateToken');
 const { normalizeExamType } = require('../config/examSubjectMap');
 const { normalizeLanguage } = require('../config/languages');
 const { sendLoginConfirmationEmail, sendRegistrationConfirmationEmail } = require('../services/emailService');
+const { isValidEmail, normalizeEmail } = require('../utils/validateEmail');
 const {
   getUserLastEvent,
   trackProductEvent,
@@ -37,7 +38,13 @@ const registerUser = async (req, res, next) => {
       throw new Error('Name, email and password are required');
     }
 
-    const exists = await User.findOne({ email });
+    const normalizedEmail = normalizeEmail(email);
+    if (!isValidEmail(normalizedEmail)) {
+      res.status(400);
+      throw new Error('Please enter a valid email address.');
+    }
+
+    const exists = await User.findOne({ email: normalizedEmail });
     if (exists) {
       res.status(400);
       throw new Error('User already exists with this email');
@@ -55,7 +62,7 @@ const registerUser = async (req, res, next) => {
 
     const user = await User.create({
       name,
-      email,
+      email: normalizedEmail,
       password,
       targetExam: normalizedExam || 'JEE',
       ...(normalizeLanguage(language) ? { preferredLanguage: normalizeLanguage(language) } : {}),

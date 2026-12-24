@@ -7,6 +7,7 @@ const KNOWN_SERVER_MESSAGES = {
   'Email and password are required': 'serverErrors.emailPasswordRequired',
   'Name, email and password are required': 'serverErrors.registerFieldsRequired',
   'User already exists with this email': 'serverErrors.userExists',
+  'Please enter a valid email address.': 'serverErrors.invalidEmail',
   'This account is an admin account. Please sign in at /admin/login instead.': 'serverErrors.adminAccount',
   'Not authorized, token missing': 'serverErrors.sessionExpired',
   'Not authorized, token invalid': 'serverErrors.sessionExpired',
