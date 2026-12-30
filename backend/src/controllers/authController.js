@@ -205,4 +205,50 @@ const updatePreferences = async (req, res, next) => {
   }
 };
 
-module.exports = { registerUser, loginUser, getProfile, updatePreferences };
+const MAX_NAME_LENGTH = 80;
+
+// Self-service profile edit. Only these three fields are ever copied from the request, so tier,
+// role, email and demo flags cannot be changed through this route.
+const updateProfile = async (req, res, next) => {
+  try {
+    const { name, targetExam, preferredLanguage } = req.body || {};
+    const updates = {};
+
+    if (name !== undefined) {
+      const trimmed = typeof name === 'string' ? name.trim() : '';
+      if (!trimmed || trimmed.length > MAX_NAME_LENGTH) {
+        res.status(400);
+        throw new Error(`Name is required and must be at most ${MAX_NAME_LENGTH} characters`);
+      }
+      updates.name = trimmed;
+    }
+    if (targetExam !== undefined) {
+      const exam = typeof targetExam === 'string' ? normalizeExamType(targetExam) : null;
+      if (!['NEET', 'JEE', 'CET'].includes(exam)) {
+        res.status(400);
+        throw new Error('A supported target exam is required');
+      }
+      updates.targetExam = exam;
+    }
+    if (preferredLanguage !== undefined) {
+      const language = normalizeLanguage(preferredLanguage);
+      if (!language) {
+        res.status(400);
+        throw new Error('A supported language is required');
+      }
+      updates.preferredLanguage = language;
+    }
+    if (!Object.keys(updates).length) {
+      res.status(400);
+      throw new Error('No profile changes were provided');
+    }
+
+    Object.assign(req.user, updates);
+    await req.user.save();
+    return res.json({ user: sanitizeUser(req.user) });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+module.exports = { registerUser, loginUser, getProfile, updateProfile, updatePreferences };

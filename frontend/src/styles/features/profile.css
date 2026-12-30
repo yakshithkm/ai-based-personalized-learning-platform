@@ -36,6 +36,22 @@ Shared primitives (.panel, .chip, .stats-grid, .metric-card, .solid-btn,
   gap: 1rem;
 }
 
+/* --- edit profile dialog (chrome comes from .admin-modal*) --- */
+.edit-profile-modal form { display: grid; gap: 0.9rem; }
+.edit-profile-modal input,
+.edit-profile-modal select {
+  width: 100%; box-sizing: border-box; min-width: 0; font: inherit;
+  border: 1px solid var(--control-border); background: var(--bg-soft); color: var(--text);
+  padding: 0.65rem 0.85rem; border-radius: 12px;
+}
+.edit-profile-modal input:focus-visible,
+.edit-profile-modal select:focus-visible { outline: 2px solid var(--ring); border-color: var(--primary); }
+.edit-profile-modal input[aria-invalid='true'] { border-color: var(--danger); }
+.edit-profile-modal input:disabled { color: var(--muted); cursor: not-allowed; opacity: 0.7; }
+.edit-profile-modal .error-text { margin: 0; }
+.edit-profile-preview { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.edit-profile-preview strong { overflow-wrap: anywhere; min-width: 0; }
+
 .profile-avatar-lg {
   width: 64px;
   height: 64px;

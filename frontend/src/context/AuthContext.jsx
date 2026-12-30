@@ -55,7 +55,26 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
   };
 
-  const value = useMemo(() => ({ user, loading, login, loginAdmin, register, logout }), [user, loading]);
+  // Optimistic: name/exam show up app-wide at once and are restored if the request fails.
+  // Language is applied only after the server accepts it.
+  const updateProfile = async (changes) => {
+    const previous = user;
+    const { preferredLanguage, ...visible } = changes;
+    setUser((current) => current && { ...current, ...visible });
+    try {
+      const { data } = await api.patch('/auth/profile', changes);
+      setUser((current) => current && { ...current, ...data.user });
+      return data.user;
+    } catch (error) {
+      setUser((current) => current && { ...current, name: previous?.name, targetExam: previous?.targetExam });
+      throw error;
+    }
+  };
+
+  const value = useMemo(
+    () => ({ user, loading, login, loginAdmin, register, logout, updateProfile }),
+    [user, loading]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

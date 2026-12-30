@@ -4,6 +4,9 @@ import { Trans, useTranslation } from 'react-i18next';
 import api from '../api/client';
 import EmptyState from '../components/EmptyState';
 import InviteFriendsModal from '../components/InviteFriendsModal';
+import EditProfileModal from '../components/EditProfileModal';
+import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import LanguageSelector from '../components/LanguageSelector';
 import { translateServerError } from '../i18n/serverErrors';
 import { mistakeTypeLabel, subjectLabel, difficultyLabel } from '../i18n/labels';
@@ -84,7 +87,10 @@ const BadgeIcon = ({ tone }) => (
 
 const ProfilePage = () => {
   useTheme(); // re-render on theme switch so theme-dependent chart/subject colours update
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { updateProfile } = useAuth();
+  const { setLanguage } = useLanguage();
+  const [isEditOpen, setIsEditOpen] = useState(false);
   const { formatDate, formatNumber, formatPercent } = useLocaleFormat();
   const { tier, isDemo, subscription } = useTier();
   const navigate = useNavigate();
@@ -114,6 +120,32 @@ const ProfilePage = () => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const saveProfile = async (changes) => {
+    const previous = profile;
+    const { preferredLanguage, ...visible } = changes;
+    setProfile((current) => ({ ...current, ...visible }));
+    try {
+      const saved = await updateProfile(changes);
+      setProfile((current) => ({ ...current, ...saved }));
+      if (preferredLanguage) await setLanguage(preferredLanguage);
+      // i18n.t, not t: the message should use the newly chosen language.
+      toast?.showToast(i18n.t('profile.edit.saved'), { type: 'success' });
+    } catch (err) {
+      setProfile(previous);
+      toast?.showToast(translateServerError(t, err?.response?.data?.message, 'profile.edit.saveFailed'), { type: 'error' });
+      throw err;
+    }
+  };
+
+  const editModal = isEditOpen && (
+    <EditProfileModal
+      user={profile}
+      memberSince={formatJoinDate(profile?.createdAt, formatDate)}
+      onSave={saveProfile}
+      onClose={() => setIsEditOpen(false)}
+    />
+  );
 
   const performance = analytics?.performance || {};
   const habit = analytics?.habit || {};
@@ -327,10 +359,16 @@ const ProfilePage = () => {
               <span className="chip nav-badge">{t('layout.aspirant', { exam: profile?.targetExam })}</span>
             </div>
           </div>
-          <button type="button" className="outline-btn" onClick={() => setIsInviteModalOpen(true)}>
-            {t('common.inviteFriends')}
-          </button>
+          <div className="profile-header-actions">
+            <button type="button" className="outline-btn" onClick={() => setIsEditOpen(true)}>
+              {t('profile.editProfile')}
+            </button>
+            <button type="button" className="outline-btn" onClick={() => setIsInviteModalOpen(true)}>
+              {t('common.inviteFriends')}
+            </button>
+          </div>
         </section>
+        {editModal}
         <EmptyState
           icon="analytics"
           title={t('profile.noActivityTitle')}
@@ -361,11 +399,7 @@ const ProfilePage = () => {
           </div>
         </div>
         <div className="profile-header-actions">
-          <button
-            type="button"
-            className="outline-btn"
-            onClick={() => toast?.showToast(t('profile.editComingSoon'), { type: 'info' })}
-          >
+          <button type="button" className="outline-btn" onClick={() => setIsEditOpen(true)}>
             {t('profile.editProfile')}
           </button>
           <button type="button" className="outline-btn" onClick={() => setIsInviteModalOpen(true)}>
@@ -373,6 +407,8 @@ const ProfilePage = () => {
           </button>
         </div>
       </section>
+
+      {editModal}
 
       {tier && (
         <section className="panel profile-plan-card" aria-labelledby="profile-plan-heading">
