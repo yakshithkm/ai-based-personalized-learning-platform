@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import api from '../api/client';
+import { dataVersion, invalidateQueries } from '../api/cacheStore';
 import { useAuth } from './AuthContext';
 import { onAttemptSubmitted } from '../utils/appEvents';
 import { onTierBlocked, onUsageChanged } from '../utils/tierErrors';
@@ -17,25 +18,34 @@ export const TierProvider = ({ children }) => {
 
   // /tier/me is cheap but sits behind the shared API rate limiter, so redundant calls are avoided:
   // a request already in flight is shared, and a normal refresh (mount, tab focus) is skipped when
-  // the data is under 3 s old. Events that mean the numbers just changed pass { force: true }.
+  // nothing was written since the last one and it is under 60 s old. Events that mean the numbers just changed pass { force: true }.
   const inflight = useRef(null);
   const lastFetchAt = useRef(0);
   const fetchedFor = useRef(null);
+  const fetchedVersion = useRef('');
+  const lastTier = useRef(null);
   const userKey = user?._id || null;
 
   const refresh = useCallback(async ({ force = false } = {}) => {
     if (!isStudent) return undefined;
     if (!force && fetchedFor.current === userKey) {
       if (inflight.current) return inflight.current;
-      if (Date.now() - lastFetchAt.current < 3000) return undefined;
+      if (fetchedVersion.current === dataVersion() && Date.now() - lastFetchAt.current < 60000) return undefined;
     }
     fetchedFor.current = userKey;
     lastFetchAt.current = Date.now();
+    fetchedVersion.current = dataVersion();
     const run = api
       .get('/tier/me')
-      .then(({ data }) => setState(data))
+      .then(({ data }) => {
+        // Cached payloads are shaped by plan, so a plan change (e.g. by an admin) drops them.
+        if (lastTier.current && data?.tier !== lastTier.current) invalidateQueries();
+        lastTier.current = data?.tier ?? null;
+        setState(data);
+      })
       .catch(() => {
         // Keep the last known state; the backend still enforces everything.
+        fetchedVersion.current = ''; // a failed read is not reused
       })
       .finally(() => {
         if (inflight.current === run) inflight.current = null;

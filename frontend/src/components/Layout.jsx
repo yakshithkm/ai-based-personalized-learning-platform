@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useGamification } from '../context/GamificationContext';
-import api from '../api/client';
+import { cachedGet } from '../api/queryCache';
 import { isExamInProgress, onAttemptSubmitted } from '../utils/appEvents';
 import BrandLogo from './BrandLogo';
 import Footer from './Footer';
@@ -311,8 +311,8 @@ const Layout = ({ children }) => {
     const loadHeaderData = async () => {
       try {
         const [analyticsRes, subjectsRes] = await Promise.all([
-          api.get('/analytics/me'),
-          api.get('/questions/subjects-topics'),
+          cachedGet('/analytics/me'),
+          cachedGet('/questions/subjects-topics'),
         ]);
         if (cancelled) return;
         setNotifications(analyticsRes?.data?.notifications || []);

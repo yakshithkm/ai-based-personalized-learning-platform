@@ -10,6 +10,7 @@ import { TIER_DEMO_ACCOUNTS } from '../components/tier/demoAccounts';
 import { PLAN_QUERY_PARAM, isPaidPlan, normalizePlan } from '../utils/planSelection';
 import { CheckIcon, CrossIcon, LockIcon } from '../components/tier/Icons';
 import { TIER_ORDER, tierRank, tierNameKey } from '../components/tier/tierMeta';
+import { cachedGet, peekQuery } from '../api/queryCache';
 
 // Matrix rows shown on the page (feature keys are the server's; the matrix itself comes from the API).
 const ROWS = [
@@ -57,13 +58,13 @@ const PlansPage = () => {
   // by the API. The query string survives refresh and direct navigation.
   const selectedPlan = normalizePlan(searchParams.get(PLAN_QUERY_PARAM));
   const showUpgradePanel = isPaidPlan(selectedPlan);
-  const [catalog, setCatalog] = useState(null);
+  const [catalog, setCatalog] = useState(() => peekQuery('/tier/plans') ?? null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [busy, setBusy] = useState('');
 
   useEffect(() => {
     let cancelled = false;
-    api.get('/tier/plans').then(({ data }) => !cancelled && setCatalog(data)).catch(() => {});
+    cachedGet('/tier/plans').then(({ data }) => !cancelled && setCatalog(data)).catch(() => {});
     return () => {
       cancelled = true;
     };

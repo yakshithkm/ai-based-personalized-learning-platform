@@ -9,6 +9,7 @@ import { translateServerError } from '../i18n/serverErrors';
 import { subjectLabel } from '../i18n/labels';
 import { useLocaleFormat } from '../i18n/format';
 import { useTheme } from '../context/ThemeContext';
+import { cachedGet, peekQuery } from '../api/queryCache';
 
 const priorityForAccuracy = (accuracy = 0) => {
   if (accuracy < 50) return 'High';
@@ -33,16 +34,16 @@ const StudyPlanPage = () => {
   const { t } = useTranslation();
   const { formatPercent } = useLocaleFormat();
   const navigate = useNavigate();
-  const [analytics, setAnalytics] = useState(null);
-  const [recommendations, setRecommendations] = useState(null);
+  const [analytics, setAnalytics] = useState(() => peekQuery('/analytics/me') ?? null);
+  const [recommendations, setRecommendations] = useState(() => peekQuery('/recommendations/me') ?? null);
   const [error, setError] = useState('');
 
   const load = async () => {
     setError('');
     try {
       const [aRes, rRes] = await Promise.all([
-        api.get('/analytics/me'),
-        api.get('/recommendations/me'),
+        cachedGet('/analytics/me'),
+        cachedGet('/recommendations/me'),
       ]);
       setAnalytics(aRes.data);
       setRecommendations(rRes.data);

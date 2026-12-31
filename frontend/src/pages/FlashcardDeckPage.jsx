@@ -9,6 +9,7 @@ import {
 } from '../api/flashcards';
 import { formatRelativeTime } from '../utils/achievements';
 import { daysUntil, flashcardError, formatDate, FLASHCARD_LIMITS } from '../utils/flashcards';
+import { peekQuery } from '../api/queryCache';
 
 const CARD_CAP = 100;
 
@@ -23,8 +24,11 @@ const FlashcardDeckPage = () => {
   const navigate = useNavigate();
   const { showToast } = useToast();
 
-  const [state, setState] = useState({ loading: true, error: '', notFound: false, deck: null, cards: [], activeSession: null });
-  const [history, setHistory] = useState([]);
+  const [state, setState] = useState(() => {
+    const detail = peekQuery(`/flashcards/decks/${deckId}`);
+    return { loading: !detail, error: '', notFound: false, deck: detail?.deck ?? null, cards: detail?.cards ?? [], activeSession: detail?.activeSession ?? null };
+  });
+  const [history, setHistory] = useState(() => peekQuery(`/flashcards/decks/${deckId}/history`, { params: { limit: 8 } })?.sessions ?? []);
   const [reloadKey, setReloadKey] = useState(0);
 
   const [editing, setEditing] = useState(null); // { id, front, back }

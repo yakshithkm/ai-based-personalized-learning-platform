@@ -17,6 +17,7 @@ import TierBadge from '../components/tier/TierBadge';
 import { useCountUp } from '../hooks/useScrollReveal';
 import { subjectColor } from '../utils/subjectVisuals';
 import { useTheme } from '../context/ThemeContext';
+import { cachedGet, peekQuery } from '../api/queryCache';
 
 const formatRelativeTime = (dateInput, t) => {
   if (!dateInput) return '';
@@ -88,7 +89,7 @@ const BadgeIcon = ({ tone }) => (
 const ProfilePage = () => {
   useTheme(); // re-render on theme switch so theme-dependent chart/subject colours update
   const { t, i18n } = useTranslation();
-  const { updateProfile } = useAuth();
+  const { user, updateProfile } = useAuth();
   const { setLanguage } = useLanguage();
   const [isEditOpen, setIsEditOpen] = useState(false);
   const { formatDate, formatNumber, formatPercent } = useLocaleFormat();
@@ -96,8 +97,8 @@ const ProfilePage = () => {
   const navigate = useNavigate();
   const toast = useToast();
 
-  const [profile, setProfile] = useState(null);
-  const [analytics, setAnalytics] = useState(null);
+  const [profile, setProfile] = useState(() => peekQuery('/auth/profile')?.user ?? user ?? null);
+  const [analytics, setAnalytics] = useState(() => peekQuery('/analytics/me') ?? null);
   const [error, setError] = useState('');
   const [isRingHovered, setIsRingHovered] = useState(false);
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
@@ -106,8 +107,8 @@ const ProfilePage = () => {
     setError('');
     try {
       const [profileRes, analyticsRes] = await Promise.all([
-        api.get('/auth/profile'),
-        api.get('/analytics/me'),
+        cachedGet('/auth/profile'),
+        cachedGet('/analytics/me'),
       ]);
       setProfile(profileRes.data?.user || null);
       setAnalytics(analyticsRes.data);
@@ -312,7 +313,7 @@ const ProfilePage = () => {
     return list;
   }, [habit, totalCorrect, overallAccuracy, totalAttempts, xp, t]);
 
-  const loading = !profile && !analytics && !error;
+  const loading = !analytics && !error;
 
   if (loading) {
     return (
@@ -333,7 +334,7 @@ const ProfilePage = () => {
     );
   }
 
-  if (error && !profile) {
+  if (error && !analytics) {
     return (
       <div className="page-grid">
         <section className="panel error-state-card">

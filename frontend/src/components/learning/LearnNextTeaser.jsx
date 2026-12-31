@@ -3,13 +3,14 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { getLearnNext } from '../../api/learning';
 import { itemMeta, itemTitle } from './learningUi';
+import { peekQuery } from '../../api/queryCache';
 
 // Compact "Learn Next" entry point for the dashboard. Fetches on its own and renders nothing
 // if the request fails, so it can never break the dashboard it sits in.
 const LearnNextTeaser = () => {
   const { t } = useTranslation();
-  const [item, setItem] = useState(null);
-  const [mode, setMode] = useState(null);
+  const [item, setItem] = useState(() => peekQuery('/recommendations/learn-next')?.learnNext?.primary || null);
+  const [mode, setMode] = useState(() => peekQuery('/recommendations/learn-next')?.mode ?? null);
 
   useEffect(() => {
     let cancelled = false;

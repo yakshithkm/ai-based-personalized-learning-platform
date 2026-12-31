@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import api from '../api/client';
+import { clearQueryCache } from '../api/cacheStore';
 
 const AuthContext = createContext(null);
 
@@ -30,6 +31,7 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (payload) => {
     const { data } = await api.post('/auth/login', payload);
+    clearQueryCache();
     localStorage.setItem('token', data.token);
     setUser(data.user);
   };
@@ -40,18 +42,21 @@ export const AuthProvider = ({ children }) => {
   // Authorization header) needs no special-casing for admin sessions.
   const loginAdmin = async (payload) => {
     const { data } = await api.post('/admin/login', payload);
+    clearQueryCache();
     localStorage.setItem('token', data.token);
     setUser(data.user);
   };
 
   const register = async (payload) => {
     const { data } = await api.post('/auth/register', payload);
+    clearQueryCache();
     localStorage.setItem('token', data.token);
     setUser(data.user);
   };
 
   const logout = () => {
     localStorage.removeItem('token');
+    clearQueryCache();
     setUser(null);
   };
 

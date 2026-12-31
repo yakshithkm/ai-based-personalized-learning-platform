@@ -6,7 +6,7 @@ import { translateServerError } from '../i18n/serverErrors';
 import { difficultyLabel, subjectLabel } from '../i18n/labels';
 import { useLocaleFormat } from '../i18n/format';
 import api, { API_BASE_URL } from '../api/client';
-import { isTierError, emitTierBlocked } from '../utils/tierErrors';
+import { isTierError, emitTierBlocked, emitUsageChanged } from '../utils/tierErrors';
 import { trackProductEvent } from '../utils/productEvents';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -16,6 +16,7 @@ import { emitAttemptSubmitted, emitGamificationEvent } from '../utils/appEvents'
 import AISidebar from '../components/AISidebar';
 import { PROTECTED_CONTENT_CLASS, protectedContentHandlers } from '../utils/protectedContent';
 import { useTheme } from '../context/ThemeContext';
+import { cachedGet, peekQuery } from '../api/queryCache';
 
 const makeSessionId = () => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -83,7 +84,7 @@ const PracticePage = () => {
   const { user } = useAuth();
   const toast = useToast();
   const [searchParams] = useSearchParams();
-  const [subjects, setSubjects] = useState([]);
+  const [subjects, setSubjects] = useState(() => peekQuery('/questions/subjects-topics')?.subjects ?? []);
   const [selectedSubject, setSelectedSubject] = useState('');
   const [selectedTopic, setSelectedTopic] = useState('');
   const [selectedDifficulty, setSelectedDifficulty] = useState('');
@@ -143,20 +144,16 @@ const PracticePage = () => {
   useEffect(() => {
     const loadSubjects = async () => {
       try {
-        const exam = (user?.targetExam || user?.exam || '').trim().toUpperCase();
-
-        const { data } = await api.get('/questions/subjects-topics', {
-          params: {
-            exam: exam || undefined,
-          },
-        });
+        // Same request as the header's, so the two share one cached response. The server
+        // picks the exam from the signed-in account.
+        const { data } = await cachedGet('/questions/subjects-topics');
         setSubjects(data.subjects || []);
       } catch (err) {
         setError(translateServerError(t, err?.response?.data?.message, 'practice.loadSubjectsFailed'));
       }
     };
     loadSubjects();
-  }, [user]);
+  }, [user?.targetExam, user?.exam]);
 
   useEffect(() => {
     const mode = searchParams.get('mode');
@@ -472,6 +469,9 @@ const PracticePage = () => {
         }
         throw new Error(message);
       }
+
+      // This call bypasses axios, so announce the spent AI quota here.
+      emitUsageChanged();
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();

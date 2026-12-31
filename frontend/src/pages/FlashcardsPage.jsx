@@ -8,6 +8,7 @@ import RenameDeckModal from '../components/flashcards/RenameDeckModal';
 import { useToast } from '../context/ToastContext';
 import { deleteDeck, getSummary, listDecks, updateDeck } from '../api/flashcards';
 import { flashcardError, useDebouncedValue } from '../utils/flashcards';
+import { peekQuery } from '../api/queryCache';
 
 const SORTS = ['recent', 'studied', 'title'];
 
@@ -22,9 +23,10 @@ const FlashcardsPage = () => {
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
 
-  const [data, setData] = useState(null);
-  const [summary, setSummary] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // Coming back to this screen paints the last known first page at once.
+  const [data, setData] = useState(() => peekQuery('/flashcards/decks', { params: { sort: 'recent', page: 1 } }) ?? null);
+  const [summary, setSummary] = useState(() => peekQuery('/flashcards/summary') ?? null);
+  const [loading, setLoading] = useState(() => !peekQuery('/flashcards/decks', { params: { sort: 'recent', page: 1 } }));
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -40,9 +42,10 @@ const FlashcardsPage = () => {
 
   useEffect(() => {
     const id = (requestId.current += 1);
-    setLoading(true);
+    const params = { search: debouncedSearch || undefined, topic: topic || undefined, sort, page };
+    setLoading(!peekQuery('/flashcards/decks', { params }));
     setError('');
-    listDecks({ search: debouncedSearch || undefined, topic: topic || undefined, sort, page })
+    listDecks(params)
       .then((result) => {
         if (id !== requestId.current) return;
         // The page may no longer exist after a delete - step back instead of showing nothing.

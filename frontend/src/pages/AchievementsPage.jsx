@@ -5,6 +5,7 @@ import api from '../api/client';
 import EmptyState from '../components/EmptyState';
 import { achievementText, computeAchievements, formatRelativeTime } from '../utils/achievements';
 import { translateServerError } from '../i18n/serverErrors';
+import { cachedGet, peekQuery } from '../api/queryCache';
 
 const StreakSparkIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -71,13 +72,13 @@ const buildLockedMilestones = (analytics) => {
 const AchievementsPage = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [analytics, setAnalytics] = useState(null);
+  const [analytics, setAnalytics] = useState(() => peekQuery('/analytics/me') ?? null);
   const [error, setError] = useState('');
 
   const load = async () => {
     setError('');
     try {
-      const { data } = await api.get('/analytics/me');
+      const { data } = await cachedGet('/analytics/me');
       setAnalytics(data);
     } catch (err) {
       setError(translateServerError(t, err?.response?.data?.message, 'achievements.loadFailed'));

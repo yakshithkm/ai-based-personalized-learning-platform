@@ -13,7 +13,6 @@ import {
 import api from '../api/client';
 import LearnNextTeaser from '../components/learning/LearnNextTeaser';
 import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
 import { trackProductEvent } from '../utils/productEvents';
 import { achievementText, computeAchievements, formatRelativeTime } from '../utils/achievements';
 import { translateServerError } from '../i18n/serverErrors';
@@ -22,6 +21,7 @@ import { subjectLabel } from '../i18n/labels';
 import { subjectColor, subjectIconPath } from '../utils/subjectVisuals';
 import UsageMeters from '../components/tier/UsageMeters';
 import { useTheme } from '../context/ThemeContext';
+import { cachedGet, peekQuery } from '../api/queryCache';
 
 const chartTooltipStyle = {
   backgroundColor: 'var(--chart-tooltip-bg)',
@@ -110,10 +110,9 @@ const DashboardPage = () => {
   const { formatDate, formatNumber, formatPercent } = useLocaleFormat();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const toast = useToast();
 
-  const [analytics, setAnalytics] = useState(null);
-  const [recommendationPayload, setRecommendationPayload] = useState(null);
+  const [analytics, setAnalytics] = useState(() => peekQuery('/analytics/me') ?? null);
+  const [recommendationPayload, setRecommendationPayload] = useState(() => peekQuery('/recommendations/me') ?? null);
   const [error, setError] = useState('');
   const [chartRange, setChartRange] = useState('7d');
 
@@ -121,8 +120,8 @@ const DashboardPage = () => {
     setError('');
     try {
       const [aRes, rRes] = await Promise.all([
-        api.get('/analytics/me'),
-        api.get('/recommendations/me'),
+        cachedGet('/analytics/me'),
+        cachedGet('/recommendations/me'),
       ]);
       setAnalytics(aRes.data);
       setRecommendationPayload(rRes.data);

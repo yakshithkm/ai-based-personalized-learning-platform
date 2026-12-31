@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '../api/client';
 import { useAuth } from './AuthContext';
@@ -51,14 +51,15 @@ export const GamificationProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    if (!user) {
+    if (!user || user.isAdmin) {
       setGamification(null);
       setLoaded(false);
       return undefined;
     }
     refreshGamification();
     return undefined;
-  }, [user, refreshGamification]);
+    // Keyed on the account, not the user object: a profile edit must not refetch this.
+  }, [user?._id, user?.isAdmin, refreshGamification]);
 
   const dismissXpToast = useCallback((id) => {
     setXpToasts((prev) => prev.filter((t) => t.id !== id));
@@ -142,18 +143,22 @@ export const GamificationProvider = ({ children }) => {
     };
   }, []);
 
+  // Stable between XP toasts, so consumers (the app shell) do not re-render for them.
+  const value = useMemo(
+    () => ({
+      gamification,
+      loaded,
+      refreshGamification,
+      applyGamificationResult,
+      showXpGain,
+      showAchievementUnlock,
+      showLevelUp,
+    }),
+    [gamification, loaded, refreshGamification, applyGamificationResult, showXpGain, showAchievementUnlock, showLevelUp]
+  );
+
   return (
-    <GamificationContext.Provider
-      value={{
-        gamification,
-        loaded,
-        refreshGamification,
-        applyGamificationResult,
-        showXpGain,
-        showAchievementUnlock,
-        showLevelUp,
-      }}
-    >
+    <GamificationContext.Provider value={value}>
       {children}
 
       <div className="xp-toast-stack" role="status" aria-live="polite">

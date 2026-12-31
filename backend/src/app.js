@@ -40,6 +40,9 @@ const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
 app.use(
   cors({
     origin: allowedOrigins,
+    // Let the browser reuse the preflight for 10 minutes instead of sending an OPTIONS
+    // request ahead of almost every API call.
+    maxAge: 600,
   })
 );
 app.use(express.json());

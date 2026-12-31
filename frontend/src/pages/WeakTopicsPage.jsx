@@ -8,6 +8,7 @@ import { translateServerError } from '../i18n/serverErrors';
 import { subjectLabel } from '../i18n/labels';
 import { useLocaleFormat } from '../i18n/format';
 import { useTheme } from '../context/ThemeContext';
+import { cachedGet, peekQuery } from '../api/queryCache';
 
 const severityLabel = (accuracy) => {
   if (accuracy < 40) return { labelKey: 'weakTopics.severity.critical', tone: 'critical' };
@@ -20,14 +21,14 @@ const WeakTopicsPage = () => {
   const { t } = useTranslation();
   const { formatPercent } = useLocaleFormat();
   const navigate = useNavigate();
-  const [analytics, setAnalytics] = useState(null);
+  const [analytics, setAnalytics] = useState(() => peekQuery('/analytics/me') ?? null);
   const [error, setError] = useState('');
   const [subjectFilter, setSubjectFilter] = useState('All');
 
   const load = async () => {
     setError('');
     try {
-      const { data } = await api.get('/analytics/me');
+      const { data } = await cachedGet('/analytics/me');
       setAnalytics(data);
     } catch (err) {
       setError(translateServerError(t, err?.response?.data?.message, 'weakTopics.loadFailed'));

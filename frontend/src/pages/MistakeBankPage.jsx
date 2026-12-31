@@ -8,18 +8,19 @@ import { formatRelativeTime } from '../utils/achievements';
 import { translateServerError } from '../i18n/serverErrors';
 import { mistakeTypeLabel, subjectLabel } from '../i18n/labels';
 import { useTheme } from '../context/ThemeContext';
+import { cachedGet, peekQuery } from '../api/queryCache';
 
 const MistakeBankPage = () => {
   useTheme(); // re-render on theme switch so theme-dependent chart/subject colours update
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [analytics, setAnalytics] = useState(null);
+  const [analytics, setAnalytics] = useState(() => peekQuery('/analytics/me') ?? null);
   const [error, setError] = useState('');
 
   const load = async () => {
     setError('');
     try {
-      const { data } = await api.get('/analytics/me');
+      const { data } = await cachedGet('/analytics/me');
       setAnalytics(data);
     } catch (err) {
       setError(translateServerError(t, err?.response?.data?.message, 'mistakeBank.loadFailed'));

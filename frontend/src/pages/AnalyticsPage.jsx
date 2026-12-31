@@ -18,6 +18,7 @@ import { subjectLabel } from '../i18n/labels';
 import { useLocaleFormat } from '../i18n/format';
 import FeatureLock from '../components/tier/FeatureLock';
 import { useTheme } from '../context/ThemeContext';
+import { cachedGet, peekQuery } from '../api/queryCache';
 
 const chartTooltipStyle = {
   backgroundColor: 'var(--chart-tooltip-bg)',
@@ -86,14 +87,14 @@ const AnalyticsPage = () => {
   const { t } = useTranslation();
   const { formatDate, formatNumber, formatPercent } = useLocaleFormat();
   const navigate = useNavigate();
-  const [payload, setPayload] = useState(null);
+  const [payload, setPayload] = useState(() => peekQuery('/analytics/me') ?? null);
   const [error, setError] = useState('');
   const [chartRange, setChartRange] = useState('7d');
 
   const load = async () => {
     setError('');
     try {
-      const { data } = await api.get('/analytics/me');
+      const { data } = await cachedGet('/analytics/me');
       setPayload(data);
     } catch (err) {
       setError(translateServerError(t, err?.response?.data?.message, 'analytics.loadFailed'));
